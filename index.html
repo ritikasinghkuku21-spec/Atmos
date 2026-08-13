@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>ATMOS // Weather Instrument Console</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Ambient isobar background -->
+  <div class="isobars" aria-hidden="true"></div>
+  <div class="weather-scene" aria-hidden="true">
+    <div class="weather-scene__duck"></div>
+  </div>
+
+  <div class="console">
+
+    <!-- ===== HEADER / SEARCH ===== -->
+    <header class="console__header">
+      <div class="brand">
+        <span class="brand__mark">ATMOS</span>
+        <span class="brand__sub">Live Atmospheric Readout · v1.0</span>
+      </div>
+
+      <form class="search" id="searchForm" autocomplete="off">
+        <svg class="search__icon" width="18" height="18" viewBox="0 0 24 24" fill="none">
+          <circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/>
+          <line x1="21" y1="21" x2="16.65" y2="16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+        </svg>
+        <input type="text" id="cityInput" placeholder="Enter station name — e.g. Patna, Tokyo, Lagos" required />
+        <button type="submit" id="searchBtn">Scan</button>
+      </form>
+
+      <button class="unit-toggle" id="unitToggle" type="button" aria-label="Toggle temperature unit">
+        <span class="unit-toggle__c active" data-unit="C">°C</span>
+        <span class="unit-toggle__divider">/</span>
+        <span class="unit-toggle__f" data-unit="F">°F</span>
+      </button>
+    </header>
+
+    <!-- suggestion dropdown -->
+    <ul class="suggestions" id="suggestions" hidden></ul>
+
+    <!-- ===== STATUS STRIP ===== -->
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+
+    <!-- ===== MAIN READOUT ===== -->
+    <main class="panel-grid" id="panelGrid" hidden>
+
+      <!-- Dial: primary temperature instrument -->
+      <section class="panel panel--dial" id="dialPanel">
+        <div class="panel__eyebrow">STATION</div>
+        <h1 class="location" id="locationName">—</h1>
+        <div class="location__meta" id="locationMeta">—</div>
+
+        <div class="dial-wrap">
+          <svg class="dial" viewBox="0 0 220 220" id="dialSvg" aria-hidden="true">
+            <circle class="dial__track" cx="110" cy="110" r="92" />
+            <circle class="dial__fill" id="dialFill" cx="110" cy="110" r="92" />
+            <!-- tick marks -->
+            <g id="dialTicks"></g>
+          </svg>
+          <div class="dial__readout">
+            <span class="dial__temp" id="tempValue">—</span>
+            <span class="dial__unit" id="tempUnit">°C</span>
+            <span class="dial__label" id="conditionLabel">Awaiting scan</span>
+          </div>
+        </div>
+
+        <div class="feels-like">
+          Feels like <strong id="feelsLike">—</strong> · <span id="dayNight">—</span>
+        </div>
+      </section>
+
+      <!-- Instrument cluster -->
+      <section class="cluster">
+
+        <article class="instrument" id="instHumidity">
+          <div class="instrument__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 3C12 3 5 11.5 5 15.5C5 19.09 8.13 22 12 22C15.87 22 19 19.09 19 15.5C19 11.5 12 3 12 3Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="instrument__data">
+            <span class="instrument__value"><span id="humidityValue">—</span>%</span>
+            <span class="instrument__label">Humidity</span>
+          </div>
+          <div class="instrument__bar"><div class="instrument__bar-fill" id="humidityBar"></div></div>
+        </article>
+
+        <article class="instrument" id="instWind">
+          <div class="instrument__icon compass" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" id="compassNeedle" style="transform: rotate(0deg)">
+              <circle cx="12" cy="12" r="9.5" stroke="currentColor" stroke-width="1.2" opacity="0.35"/>
+              <path d="M12 3L14.5 12L12 21L9.5 12L12 3Z" fill="currentColor"/>
+            </svg>
+          </div>
+          <div class="instrument__data">
+            <span class="instrument__value"><span id="windValue">—</span> <small>km/h</small></span>
+            <span class="instrument__label">Wind · <span id="windDir">—</span></span>
+          </div>
+        </article>
+
+        <article class="instrument" id="instPressure">
+          <div class="instrument__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.6"/><path d="M12 12L15.5 8.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="12" cy="12" r="1.4" fill="currentColor"/></svg>
+          </div>
+          <div class="instrument__data">
+            <span class="instrument__value"><span id="pressureValue">—</span> <small>hPa</small></span>
+            <span class="instrument__label">Pressure</span>
+          </div>
+        </article>
+
+        <article class="instrument" id="instPrecip">
+          <div class="instrument__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M8 13V19M12 15V21M16 13V19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M7 13C4.79 13 3 11.21 3 9C3 6.79 4.79 5 7 5C7.34 5 7.67 5.04 7.99 5.12C8.7 3.31 10.46 2 12.5 2C15.09 2 17.2 4.03 17.34 6.59C19.42 6.86 21 8.65 21 10.75C21 13.1 19.1 15 16.75 15H7Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+          </div>
+          <div class="instrument__data">
+            <span class="instrument__value"><span id="precipValue">—</span> <small>mm</small></span>
+            <span class="instrument__label">Precipitation</span>
+          </div>
+        </article>
+
+      </section>
+
+      <!-- Hourly strip -->
+      <section class="panel panel--hourly">
+        <div class="panel__eyebrow">NEXT 12 HOURS</div>
+        <div class="hourly-strip" id="hourlyStrip"></div>
+      </section>
+
+      <!-- Daily outlook -->
+      <section class="panel panel--daily">
+        <div class="panel__eyebrow">7-DAY OUTLOOK</div>
+        <div class="daily-list" id="dailyList"></div>
+      </section>
+
+      <!-- Recent stations -->
+      <section class="panel panel--recent" id="recentPanel" hidden>
+        <div class="panel__eyebrow">RECENT STATIONS</div>
+        <div class="recent-chips" id="recentChips"></div>
+      </section>
+
+    </main>
+
+    <footer class="console__footer">
+      <span>Data: Open-Meteo API · fetched asynchronously, no API key required</span>
+      <span id="lastUpdated"></span>
+    </footer>
+
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
